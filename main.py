@@ -13,6 +13,7 @@ from game import (
     play_dealer_turn,
 )
 from player import Dealer, Player
+from stats import SessionStats
 from storage import load_bankroll, save_bankroll
 
 DELAY = 1  # seconds between steps (tests set this to 0)
@@ -63,15 +64,28 @@ def describe_result(change):
 
 
 def player_turn(player, deck):
-    """Run the hit/stand loop. Ends on stand, bust, or reaching 21."""
+    """Run the player's turn. Ends on stand, bust, reaching 21, or a double down."""
     while True:
         # A bust or exactly 21 ends the turn automatically (you can't improve on 21).
         if player.get_score() >= 21:
             return
 
-        choice = ask_choice("Enter 'hit' or 'stand': ", ("hit", "stand"))
+        if player.can_double_down():
+            choice = ask_choice(
+                "Enter 'hit', 'stand' or 'double': ", ("hit", "stand", "double")
+            )
+        else:
+            choice = ask_choice("Enter 'hit' or 'stand': ", ("hit", "stand"))
+
         if choice == "stand":
             return
+
+        if choice == "double":
+            player.double_down(deck)
+            print(f"Doubling down! Your bet is now {player.bet} chips.")
+            show_hand("Player", player.hand)
+            print("Player score:", player.get_score())
+            return  # a double down gets exactly one card, then you stand
 
         player.draw_card(deck)
         show_hand("Player", player.hand)
@@ -133,12 +147,14 @@ def main():
     dealer = Dealer()
     player = Player(chips=load_bankroll())
     deck = Deck()
+    stats = SessionStats()
     print(f"You are starting with {player.chips} chips.")
 
     while True:
         ask_bet(player)
         outcome = play_round(player, dealer, deck)
         change = player.settle(outcome)
+        stats.record(outcome, change, doubled=player.doubled)
         print(describe_result(change))
         print(f"Chips: {player.chips}")
 
@@ -156,7 +172,8 @@ def main():
         if not ask_yes_no("Play again? (yes/no): "):
             break
 
-    print(f"Thanks for playing! You finished with {player.chips} chips.")
+    print(f"\nThanks for playing! You finished with {player.chips} chips.\n")
+    print(stats.summary())
 
 
 if __name__ == "__main__":
