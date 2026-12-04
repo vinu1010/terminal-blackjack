@@ -1,5 +1,7 @@
 """Pure Blackjack rules (no input() or print()) so they are easy to unit test."""
 
+STARTING_CHIPS = 100
+
 PLAYER_BLACKJACK = "player_blackjack"
 PLAYER_WIN = "player_win"
 DEALER_WIN = "dealer_win"
@@ -49,3 +51,31 @@ def play_dealer_turn(dealer, deck, on_draw=None):
         card = dealer.draw_card(deck)
         if on_draw is not None:
             on_draw(card)
+
+
+def calculate_payout(outcome, bet):
+    """Return the chip change for a finished round (negative means a loss).
+
+    A natural Blackjack pays 3:2 (rounded down to a whole chip), a regular win
+    pays 1:1, a loss costs the bet, and a tie returns the bet (no change).
+    """
+    if outcome == PLAYER_BLACKJACK:
+        return bet * 3 // 2
+    if outcome == PLAYER_WIN:
+        return bet
+    if outcome == DEALER_WIN:
+        return -bet
+    return 0
+
+
+def parse_bet(text, chips):
+    """Turn typed text into a valid whole-number bet, or raise ValueError(message)."""
+    text = text.strip()
+    if not (text.isascii() and text.isdigit()):
+        raise ValueError("Enter a whole number of chips, like 10.")
+    bet = int(text)
+    if bet < 1:
+        raise ValueError("Bet must be at least 1 chip.")
+    if bet > chips:
+        raise ValueError(f"You only have {chips} chips.")
+    return bet
