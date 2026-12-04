@@ -5,6 +5,8 @@ hand logic now lives in one base class (Participant) so a fix only has to be
 made once.
 """
 
+from game import STARTING_CHIPS, calculate_payout
+
 DEALER_STANDS_ON = 17  # the dealer must draw while their score is below this
 
 
@@ -49,7 +51,25 @@ class Participant:
 
 
 class Player(Participant):
-    """The human player."""
+    """The human player, who now has a chip balance and a current bet."""
+
+    def __init__(self, chips=STARTING_CHIPS):
+        super().__init__()
+        self.chips = chips
+        self.bet = 0
+
+    def place_bet(self, amount):
+        """Set the wager for the next round (must be 1..chips)."""
+        if amount < 1 or amount > self.chips:
+            raise ValueError(f"Bet must be between 1 and {self.chips} chips.")
+        self.bet = amount
+
+    def settle(self, outcome):
+        """Apply the round result to the chip balance and return the change."""
+        change = calculate_payout(outcome, self.bet)
+        self.chips += change
+        self.bet = 0
+        return change
 
 
 class Dealer(Participant):
