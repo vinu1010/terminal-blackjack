@@ -6,11 +6,14 @@ from deck import Deck
 from game import (
     DEALER_WIN,
     MESSAGES,
+    STARTING_CHIPS,
     determine_outcome,
     initial_outcome,
+    parse_bet,
     play_dealer_turn,
 )
 from player import Dealer, Player
+from storage import load_bankroll, save_bankroll
 
 DELAY = 1  # seconds between steps (tests set this to 0)
 
@@ -36,6 +39,27 @@ def ask_choice(prompt, valid):
 
 def ask_yes_no(prompt):
     return ask_choice(prompt, ("yes", "y", "no", "n")) in ("yes", "y")
+
+
+def ask_bet(player):
+    """Keep asking until the player enters a valid bet, then place it."""
+    while True:
+        text = input(f"\nYou have {player.chips} chips. Enter your bet: ")
+        try:
+            amount = parse_bet(text, player.chips)
+        except ValueError as error:
+            print(error)
+            continue
+        player.place_bet(amount)
+        return
+
+
+def describe_result(change):
+    if change > 0:
+        return f"You won {change} chips."
+    if change < 0:
+        return f"You lost {-change} chips."
+    return "Your bet was returned."
 
 
 def player_turn(player, deck):
@@ -107,13 +131,32 @@ def main():
             break
 
     dealer = Dealer()
-    player = Player()
+    player = Player(chips=load_bankroll())
     deck = Deck()
+    print(f"You are starting with {player.chips} chips.")
 
     while True:
-        play_round(player, dealer, deck)
+        ask_bet(player)
+        outcome = play_round(player, dealer, deck)
+        change = player.settle(outcome)
+        print(describe_result(change))
+        print(f"Chips: {player.chips}")
+
+        if not save_bankroll(player.chips):
+            print("Warning: could not save your chips to disk.")
+
+        if player.chips == 0:
+            print("You're out of chips!")
+            if ask_yes_no(f"Start over with {STARTING_CHIPS} chips? (yes/no): "):
+                player.chips = STARTING_CHIPS
+                save_bankroll(player.chips)
+                continue
+            break
+
         if not ask_yes_no("Play again? (yes/no): "):
             break
+
+    print(f"Thanks for playing! You finished with {player.chips} chips.")
 
 
 if __name__ == "__main__":
