@@ -57,12 +57,26 @@ class Player(Participant):
         super().__init__()
         self.chips = chips
         self.bet = 0
+        self.doubled = False  # did this round's bet get doubled?
 
     def place_bet(self, amount):
         """Set the wager for the next round (must be 1..chips)."""
         if amount < 1 or amount > self.chips:
             raise ValueError(f"Bet must be between 1 and {self.chips} chips.")
         self.bet = amount
+        self.doubled = False
+
+    def can_double_down(self):
+        """Only on the first decision (2 cards) and only if the doubled bet is affordable."""
+        return len(self.hand) == 2 and self.bet > 0 and self.chips >= self.bet * 2
+
+    def double_down(self, deck):
+        """Double the bet, take exactly one more card, and return it."""
+        if not self.can_double_down():
+            raise ValueError("You can't double down right now.")
+        self.bet *= 2
+        self.doubled = True
+        return self.draw_card(deck)
 
     def settle(self, outcome):
         """Apply the round result to the chip balance and return the change."""
