@@ -1,60 +1,59 @@
-from deck import Card
-from deck import Deck
+"""Player and Dealer classes.
 
-# Player and Dealer class
-# -----------------------
+Player and Dealer used to be two identical copies of the same code. The shared
+hand logic now lives in one base class (Participant) so a fix only has to be
+made once.
+"""
 
-class Player:
+DEALER_STANDS_ON = 17  # the dealer must draw while their score is below this
+
+
+class Participant:
+    """Anything that holds a hand of cards."""
+
     def __init__(self):
         self.hand = []
 
     def draw_card(self, deck):
+        """Take one card from the deck, add it to the hand, and return it."""
         card = deck.shuffle()
         self.hand.append(card)
+        return card
 
     def get_score(self):
+        """Return the best hand total, counting Aces as 11 or 1 as needed."""
         total = 0
         ace_count = 0
 
         for card in self.hand:
             total += card.value
-            if card.rank == 'A':
+            if card.rank == "A":
                 ace_count += 1
 
-        # Convert Aces from 11 to 1 if we're over 21
+        # Convert Aces from 11 to 1 while we're over 21
         while total > 21 and ace_count > 0:
             total -= 10
             ace_count -= 1
 
         return total
-    
+
     def reset_hand(self):
         self.hand = []
-            
 
-class Dealer:
-    def __init__(self):
-        self.hand = []
+    def is_bust(self):
+        return self.get_score() > 21
 
-    def draw_card(self, deck):
-        card = deck.shuffle()
-        self.hand.append(card)
+    def has_blackjack(self):
+        """A 'natural' Blackjack is 21 with exactly two cards."""
+        return len(self.hand) == 2 and self.get_score() == 21
 
-    def get_score(self):
-        total = 0
-        ace_count = 0
 
-        for card in self.hand:
-            total += card.value
-            if card.rank == 'A':
-                ace_count += 1
+class Player(Participant):
+    """The human player."""
 
-        # Convert Aces from 11 to 1 if we're over 21
-        while total > 21 and ace_count > 0:
-            total -= 10
-            ace_count -= 1
 
-        return total
-    
-    def reset_hand(self):
-        self.hand = []
+class Dealer(Participant):
+    """The computer dealer, who follows the fixed 'draw below 17' rule."""
+
+    def should_draw(self):
+        return self.get_score() < DEALER_STANDS_ON
